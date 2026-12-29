@@ -1,0 +1,414 @@
+openapi: 3.1.0
+info:
+  title: Bovel API — M0 & M1
+  version: 0.1.0
+  description: |
+    REST contract for M0 (health/readiness/local user) and M1 (Gutenberg catalog, search,
+    import, library). The browser reaches these endpoints through the Next.js rewrite:
+    `http://localhost:3000/api/<path>` -> `http://api:3001/<path>`. The API itself is not
+    published to the host.
+
+    Error envelope (all 4xx/5xx responses except `/ready`):
+    `{ "error": { "code": string, "message": string, "details"?: array|object } }`
+servers:
+  - url: http://localhost:3000/api
+    description: Through the web app rewrite (browser)
+  - url: http://api:3001
+    description: Internal Compose network
+
+tags:
+  - name: system
+  - name: gutenberg
+  - name: library
+
+paths:
+  /health:
+    get:
+      tags: [system]
+      summary: Liveness check (M0)
+      responses:
+        '200':
+          description: API process is running
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    const: ok
+  /ready:
+    get:
+      tags: [system]
+      summary: Readiness check including database connectivity (M0)
+      responses:
+        '200':
+          description: All required parts are reachable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Readiness'
+              example:
+                status: ready
+                checks: { database: ok }
+        '503':
+          description: A required part is unreachable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Readiness'
+              example:
+                status: not_ready
+                checks: { database: unavailable }
+  /me:
+    get:
+      tags: [system]
+      summary: Current local user (M0)
+      responses:
+        '200':
+          description: The single default local user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+  /gutenberg/catalog:
+    get:
+      tags: [gutenberg]
+      summary: Catalog snapshot status (M1)
+      responses:
+        '200':
+          description: Current catalog status and in-memory refresh/load flags
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogStatus'
+  /gutenberg/catalog/refresh:
+    post:
+      tags: [gutenberg]
+      summary: Refresh the catalog from an official mirror (M1)
+      description: |
+        Synchronous refresh. On success the catalog rows and `updated_at` are replaced atomically.
+        On failure the previous snapshot stays active and `updated_at` is unchanged.
+        Only one refresh may run at a time.
+      responses:
+        '200':
+          description: Refresh succeeded
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [updatedAt, bookCount]
+                properties:
+                  updatedAt:
+                    type: string
+                    format: date-time
+                  bookCount:
+                    type: integer
+                    minimum: 0
+        '409':
+          description: A refresh is already running
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+              example:
+                error:
+                  code: REFRESH_IN_PROGRESS
+                  message: A catalog refresh is already in progress.
+        '502':
+          description: Catalog download/import failed; old catalog retained
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+              example:
+                error:
+                  code: CATALOG_REFRESH_FAILED
+                  message: Could not refresh the catalog from any mirror. The existing catalog is still available.
+  /gutenberg/search:
+    get:
+      tags: [gutenberg]
+      summary: Search the local Gutenberg catalog by title or author (M1)
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 200
+          description: Search text, matched case-insensitively as a substring in title or authors.
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 20
+            default: 20
+      responses:
+        '200':
+          description: Paginated matches; out-of-range page returns an empty items array
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total, page, pageSize]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SearchResultItem'
+                  total:
+                    type: integer
+                    minimum: 0
+                  page:
+                    type: integer
+                    minimum: 1
+                  pageSize:
+                    type: integer
+                    minimum: 1
+                    maximum: 20
+        '400':
+          description: Missing/blank q or invalid pagination parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+              example:
+                error:
+                  code: VALIDATION_ERROR
+                  message: Query parameter q must not be empty.
+        '503':
+          description: No catalog snapshot is available yet
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+              example:
+                error:
+                  code: CATALOG_UNAVAILABLE
+                  message: The catalog is not available yet. Try refreshing it.
+  /library/books:
+    get:
+      tags: [library]
+      summary: List the local user's library (M1)
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 20
+            default: 20
+      responses:
+        '200':
+          description: Paginated library list, newest imports first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total, page, pageSize]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/LibraryBook'
+                  total:
+                    type: integer
+                    minimum: 0
+                  page:
+                    type: integer
+                    minimum: 1
+                  pageSize:
+                    type: integer
+                    minimum: 1
+                    maximum: 20
+        '400':
+          description: Invalid pagination parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+    post:
+      tags: [library]
+      summary: Import a Gutenberg book into the library (M1)
+      description: |
+        Downloads the book from an official Gutenberg mirror (EPUB preferred, TXT fallback),
+        stores the file and metadata atomically, and returns 201. If the book is already in the
+        library (including concurrent duplicate requests), returns 409 ALREADY_IN_LIBRARY and
+        creates no duplicate. If all mirrors/formats fail, returns 502 DOWNLOAD_FAILED and leaves
+        the library unchanged.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [gutenbergId]
+              additionalProperties: false
+              properties:
+                gutenbergId:
+                  type: integer
+                  minimum: 1
+            example:
+              gutenbergId: 1342
+      responses:
+        '201':
+          description: Book imported
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LibraryBook'
+        '400':
+          description: Invalid body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '404':
+          description: Gutenberg ID not present in the catalog
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+              example:
+                error:
+                  code: BOOK_NOT_FOUND
+                  message: Book 999999999 was not found in the catalog.
+        '409':
+          description: Book is already in the library
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+              example:
+                error:
+                  code: ALREADY_IN_LIBRARY
+                  message: This book is already in your library.
+                  details: { bookId: 4e0e5c2a-0000-4000-8000-000000000001 }
+        '502':
+          description: Download failed on every mirror/format; library unchanged
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+              example:
+                error:
+                  code: DOWNLOAD_FAILED
+                  message: Could not download this book from any mirror. Please try again.
+
+components:
+  schemas:
+    User:
+      type: object
+      required: [id, displayName]
+      properties:
+        id:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+    Readiness:
+      type: object
+      required: [status, checks]
+      properties:
+        status:
+          enum: [ready, not_ready]
+        checks:
+          type: object
+          required: [database]
+          properties:
+            database:
+              enum: [ok, unavailable]
+    CatalogStatus:
+      type: object
+      required: [loaded, loading, refreshing, updatedAt, bookCount, lastError]
+      properties:
+        loaded:
+          type: boolean
+        loading:
+          type: boolean
+          description: Initial load in progress
+        refreshing:
+          type: boolean
+          description: Manual refresh in progress
+        updatedAt:
+          type: [string, 'null']
+          format: date-time
+        bookCount:
+          type: integer
+          minimum: 0
+        lastError:
+          type: [string, 'null']
+    SearchResultItem:
+      type: object
+      required: [gutenbergId, title, authors, language, inLibrary]
+      properties:
+        gutenbergId:
+          type: integer
+        title:
+          type: string
+        authors:
+          type: array
+          items:
+            type: string
+        language:
+          type: string
+        inLibrary:
+          type: boolean
+        libraryBookId:
+          type: [string, 'null']
+          format: uuid
+    LibraryBook:
+      type: object
+      required: [id, gutenbergId, title, authors, language, format, sourceMirror, importedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        gutenbergId:
+          type: integer
+        title:
+          type: string
+        authors:
+          type: array
+          items:
+            type: string
+        language:
+          type: string
+        format:
+          enum: [epub, txt]
+        sourceMirror:
+          type: string
+        importedAt:
+          type: string
+          format: date-time
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details: {}
