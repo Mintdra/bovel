@@ -72,4 +72,13 @@ docker compose exec web npm test
   scroll fraction), and book deletion. `experimental.proxyClientMaxBodySize: '30mb'` is set in
   `web/next.config.ts` so 25 MB uploads pass through the Next.js `/api` rewrite.
 
-Out of scope: login (M3), writing editor (M4), notes/highlights, HTML import, scraping.
+- **M3** — email/password registration and login (bcrypt hashes), HttpOnly session cookies,
+  protected library/reader APIs and pages, first user claims default user's books/progress,
+  toggleable registration setting.
+- **M4** — private writing workspace at `/write` using a Tiptap rich-text editor: font family
+  (`Georgia`, `Times New Roman`, `Arial`, `Courier New`), font size (`12px`–`32px` whitelist),
+  bold, italic, underline, headings 1–3, alignment, bullet/numbered lists, undo/redo. Chapters
+  store Tiptap JSON validated recursively on the server with Zod; autosave, chapter reordering,
+  preview, plain TXT export, and reader rendering of authored chapters as sanitized HTML.
+
+Out of scope: notes/highlights, HTML import, scraping.

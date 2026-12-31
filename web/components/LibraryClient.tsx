@@ -248,7 +248,11 @@ export function LibraryClient() {
                   </div>
                   <div className="flex flex-wrap items-center gap-2 sm:flex-col sm:items-end">
                     <span className="border border-spine px-2.5 py-1 text-xs font-medium text-spine-dark">
-                      {book.format === 'epub' ? 'EPUB' : 'TXT'}
+                      {book.source === 'authored'
+                        ? 'Authored'
+                        : book.format === 'epub'
+                          ? 'EPUB'
+                          : 'TXT'}
                     </span>
                     <div className="flex flex-wrap items-center gap-2">
                       <Link

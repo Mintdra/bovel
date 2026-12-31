@@ -72,6 +72,9 @@ export function Nav() {
           <Link href="/library" className={linkClass}>
             Library
           </Link>
+          <Link href="/write" className={linkClass}>
+            Write
+          </Link>
           {!loading && user && (
             <>
               <span className="text-ink-soft">{user.displayName}</span>

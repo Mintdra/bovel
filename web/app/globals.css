@@ -38,6 +38,66 @@
   --font-sans: var(--font-plex-sans);
 }
 
+.authored-content h1 {
+  margin: 1.4rem 0 0.7rem;
+  font-size: 2rem;
+  line-height: 1.15;
+  font-weight: 600;
+  color: var(--spine-dark);
+}
+
+.authored-content h2 {
+  margin: 1.2rem 0 0.6rem;
+  font-size: 1.5rem;
+  line-height: 1.2;
+  font-weight: 600;
+  color: var(--spine-dark);
+}
+
+.authored-content h3 {
+  margin: 1rem 0 0.5rem;
+  font-size: 1.2rem;
+  line-height: 1.25;
+  font-weight: 600;
+  color: var(--spine-dark);
+}
+
+.authored-content p {
+  margin: 0.7rem 0;
+}
+
+.authored-content ul {
+  margin: 0.7rem 0;
+  padding-left: 1.5rem;
+  list-style: disc;
+}
+
+.authored-content ol {
+  margin: 0.7rem 0;
+  padding-left: 1.5rem;
+  list-style: decimal;
+}
+
+.authored-content li {
+  margin: 0.25rem 0;
+}
+
+.authored-content li p {
+  margin: 0.25rem 0;
+}
+
+.authored-content strong {
+  font-weight: 600;
+}
+
+.authored-content em {
+  font-style: italic;
+}
+
+.authored-content u {
+  text-decoration: underline;
+}
+
 body {
   background-color: var(--paper);
   background-image: repeating-linear-gradient(

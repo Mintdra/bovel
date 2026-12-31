@@ -20,8 +20,8 @@ export interface LibraryBook {
   title: string;
   authors: string[];
   language: string;
-  format: BookFormat;
-  source: 'gutenberg' | 'upload';
+  format: BookFormat | null;
+  source: 'gutenberg' | 'upload' | 'authored';
   sourceMirror: string;
   importedAt: string;
   chapterCount: number;
@@ -43,6 +43,7 @@ export interface ChapterSummary {
 
 export interface ChapterContent extends ChapterSummary {
   content: string;
+  contentJson: unknown | null;
 }
 
 export interface BookOutline {
@@ -72,10 +73,10 @@ interface BookRow {
   title: string;
   authors: string;
   language: string;
-  format: BookFormat;
-  source: 'gutenberg' | 'upload';
+  format: BookFormat | null;
+  source: 'gutenberg' | 'upload' | 'authored';
   source_mirror: string;
-  file_path: string;
+  file_path: string | null;
   imported_at: Date;
   chapter_count?: number;
   progress_chapter_id?: string | null;
@@ -370,6 +371,9 @@ export function createLibraryService({
   }
 
   async function ensureChapters(book: BookRow): Promise<void> {
+    if (book.source === 'authored') {
+      return;
+    }
     const countResult = await pool.query<{ count: number }>(
       'SELECT COUNT(*)::int AS count FROM chapters WHERE book_id = $1',
       [book.id],
@@ -380,11 +384,17 @@ export function createLibraryService({
 
     let buffer: Buffer;
     try {
+      if (!book.file_path) {
+        throw new Error('missing path');
+      }
       buffer = await fs.readFile(path.join(dataDir, book.file_path));
     } catch {
       throw new AppError('BOOK_NOT_FOUND', 'The stored book file is missing.');
     }
 
+    if (!book.format) {
+      throw new AppError('VALIDATION_ERROR', 'Could not read this book file.');
+    }
     let chapters: ParsedChapter[];
     try {
       chapters = parseBook(book.format, buffer);
@@ -442,7 +452,7 @@ export function createLibraryService({
   }
 
   async function deleteBook(userId: string, bookId: string): Promise<void> {
-    const existing = await pool.query<{ file_path: string }>(
+    const existing = await pool.query<{ file_path: string | null }>(
       'SELECT file_path FROM books WHERE id = $1 AND user_id = $2',
       [bookId, userId],
     );
@@ -451,11 +461,13 @@ export function createLibraryService({
       throw new AppError('BOOK_NOT_FOUND', 'Book not found.');
     }
     await pool.query('DELETE FROM books WHERE id = $1 AND user_id = $2', [bookId, userId]);
-    const bookDir = path.dirname(row.file_path);
-    await fs.rm(path.join(dataDir, bookDir), { recursive: true, force: true });
-    const userDir = path.dirname(bookDir);
-    if (userDir !== '.' && userDir !== 'books') {
-      await fs.rmdir(path.join(dataDir, userDir)).catch(() => undefined);
+    if (row.file_path) {
+      const bookDir = path.dirname(row.file_path);
+      await fs.rm(path.join(dataDir, bookDir), { recursive: true, force: true });
+      const userDir = path.dirname(bookDir);
+      if (userDir !== '.' && userDir !== 'books') {
+        await fs.rmdir(path.join(dataDir, userDir)).catch(() => undefined);
+      }
     }
   }
 
@@ -497,9 +509,10 @@ export function createLibraryService({
       id: string;
       chapter_number: number;
       title: string;
-      content_text: string;
+      content_text: string | null;
+      content_json: unknown | null;
     }>(
-      `SELECT c.id, c.chapter_number, c.title, c.content_text
+      `SELECT c.id, c.chapter_number, c.title, c.content_text, c.content_json
        FROM chapters c
        JOIN books b ON b.id = c.book_id
        WHERE c.id = $1 AND c.book_id = $2 AND b.user_id = $3`,
@@ -513,7 +526,8 @@ export function createLibraryService({
       id: row.id,
       number: row.chapter_number,
       title: row.title,
-      content: row.content_text,
+      content: row.content_text ?? '',
+      contentJson: row.content_json ?? null,
     };
   }
 

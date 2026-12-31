@@ -43,8 +43,8 @@ export interface LibraryBook {
   title: string;
   authors: string[];
   language: string;
-  format: 'epub' | 'txt';
-  source: 'gutenberg' | 'upload';
+  format: 'epub' | 'txt' | null;
+  source: 'gutenberg' | 'upload' | 'authored';
   sourceMirror: string;
   importedAt: string;
   chapterCount?: number;
@@ -66,9 +66,32 @@ export interface ChapterSummary {
 
 export interface ChapterContent extends ChapterSummary {
   content: string;
+  contentJson: unknown | null;
 }
 
 export interface BookOutline {
   book: LibraryBook;
   chapters: ChapterSummary[];
+}
+
+export interface WritingBook {
+  id: string;
+  title: string;
+  chapterCount: number;
+  createdAt: string;
+}
+
+export interface WritingChapterSummary {
+  id: string;
+  number: number;
+  title: string;
+}
+
+export interface WritingChapter extends WritingChapterSummary {
+  contentJson: unknown;
+}
+
+export interface WritingBookOutline {
+  book: WritingBook;
+  chapters: WritingChapterSummary[];
 }

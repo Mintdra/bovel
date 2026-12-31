@@ -8,10 +8,12 @@ import { registerAuthRoutes } from './routes/auth';
 import { registerGutenbergRoutes } from './routes/gutenberg';
 import { registerHealthRoutes } from './routes/health';
 import { registerLibraryRoutes } from './routes/library';
+import { registerWritingRoutes } from './routes/writing';
 import { type AuthService, createAuthService } from './services/auth';
 import { type CatalogService, createCatalogService } from './services/catalog';
 import { createLibraryService, type LibraryService } from './services/library';
 import { MAX_UPLOAD_BYTES } from './services/parse';
+import { createWritingService, type WritingService } from './services/writing';
 
 export interface AppDeps {
   pool: Pool;
@@ -20,6 +22,7 @@ export interface AppDeps {
   catalog?: CatalogService;
   library?: LibraryService;
   auth?: AuthService;
+  writing?: WritingService;
 }
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
@@ -29,6 +32,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const library =
     deps.library ??
     createLibraryService({ pool: deps.pool, mirror: deps.mirror, dataDir: deps.dataDir });
+  const writing = deps.writing ?? createWritingService({ pool: deps.pool });
 
   await app.register(cookie);
   await app.register(multipart, {
@@ -40,6 +44,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   registerAuthRoutes(app, { auth });
   registerGutenbergRoutes(app, { catalog, auth });
   registerLibraryRoutes(app, { library, auth });
+  registerWritingRoutes(app, { writing, auth });
 
   return app;
 }

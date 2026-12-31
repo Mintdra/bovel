@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiFetch } from '@/lib/api';
+import { renderTiptapToHtml } from '@/lib/render-tiptap';
 import type {
   BookOutline,
   ChapterContent,
@@ -303,11 +304,18 @@ export function ReaderClient({ bookId }: { bookId: string }) {
               <h2 className="border-b border-rule pb-4 font-serif text-3xl leading-tight text-spine-dark">
                 {chapter.title}
               </h2>
-              <article
-                className={`mt-6 max-w-[68ch] whitespace-pre-wrap font-serif text-ink ${FONT_CLASS[fontSize]}`}
-              >
-                {chapter.content}
-              </article>
+              {chapter.contentJson ? (
+                <div
+                  className={`authored-content mt-6 max-w-[68ch] font-serif text-ink ${FONT_CLASS[fontSize]}`}
+                  dangerouslySetInnerHTML={{ __html: renderTiptapToHtml(chapter.contentJson) }}
+                />
+              ) : (
+                <article
+                  className={`mt-6 max-w-[68ch] whitespace-pre-wrap font-serif text-ink ${FONT_CLASS[fontSize]}`}
+                >
+                  {chapter.content}
+                </article>
+              )}
 
               <div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-rule pt-5 text-sm">
                 <button
