@@ -25,6 +25,9 @@ async function fetchStatus(): Promise<StatusState> {
     }
 
     const meResponse = await fetch(`${base}/me`, { cache: 'no-store' });
+    if (meResponse.status === 401) {
+      return { status: 'ready', user: null };
+    }
     if (!meResponse.ok) {
       return { status: 'not-ready', reason: 'The app service is not responding as expected.' };
     }

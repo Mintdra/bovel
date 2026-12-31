@@ -6,6 +6,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app';
 import { createCatalogService } from '../src/services/catalog';
 import { createFakeMirror } from './helpers/fakeMirror';
+import { withTestSession } from './helpers/auth';
 import { createTestPool, prepareTestDb, resetTestDb } from './helpers/db';
 
 const fixtureCsv = fs.readFileSync(path.join(__dirname, 'fixtures/catalog.csv'), 'utf8');
@@ -27,11 +28,12 @@ describe('catalog service and routes', () => {
   });
 
   async function makeApp(options = {}) {
-    return buildApp({
+    const app = await buildApp({
       pool,
       mirror: createFakeMirror(options),
       dataDir: process.cwd(),
     });
+    return withTestSession(app, pool);
   }
 
   it('imports only Text rows and reports catalog status', async () => {

@@ -1,5 +1,10 @@
 import { LibraryClient } from '@/components/LibraryClient';
+import { RequireAuth } from '@/components/RequireAuth';
 
 export default function LibraryPage() {
-  return <LibraryClient />;
+  return (
+    <RequireAuth>
+      <LibraryClient />
+    </RequireAuth>
+  );
 }

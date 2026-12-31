@@ -1,5 +1,10 @@
+import { RequireAuth } from '@/components/RequireAuth';
 import { SearchClient } from '@/components/SearchClient';
 
 export default function SearchPage() {
-  return <SearchClient />;
+  return (
+    <RequireAuth>
+      <SearchClient />
+    </RequireAuth>
+  );
 }

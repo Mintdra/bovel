@@ -36,7 +36,7 @@ Personal novel reading and writing app and website: read webnovels (user-supplie
 
 ## Users & authentication
 - Milestones M0–M2: **no login**. One seeded default user with a fixed UUID; `user_id` on books and reading progress from day one.
-- M3 (next milestone after reading): email + password registration/login, salted password hashing (argon2/bcrypt), HttpOnly session cookie backed by a `sessions` table in Postgres. The first registered user claims/owns the seeded default user's books and progress, then the default user is disabled. Registration is a toggleable setting (env var / DB setting, default enabled) — not permanently locked.
+- M3 (next milestone after reading): email + password registration/login, salted password hashing (argon2/bcrypt — implemented with `bcryptjs`), HttpOnly session cookie (`bovel_session`, hashed session tokens in a `sessions` table in Postgres, 30-day expiry). The first registered user claims/owns the seeded default user's books and progress, then the default user is disabled. Registration is a toggleable setting (`ALLOW_REGISTRATION` env override or `app_settings.allow_registration`, default enabled; `PUT /api/auth/settings` toggles DB setting) — not permanently locked. Library/upload/reader/progress/delete APIs and `/search`, `/library`, `/library/[bookId]` pages require sign-in; Gutenberg catalog search/status/refresh stay public (search marks `inLibrary` only for a signed-in user).
 
 ## Reader (M2 scope)
 - Library list with metadata, delete, and "Continue reading" action.

@@ -6,6 +6,7 @@ import type { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app';
 import { createFakeMirror } from './helpers/fakeMirror';
+import { withTestSession } from './helpers/auth';
 import { createTestPool, prepareTestDb, resetTestDb } from './helpers/db';
 
 const fixtures = path.join(__dirname, 'fixtures');
@@ -48,7 +49,8 @@ describe('uploads, reader, progress, and delete', () => {
   });
 
   async function makeApp() {
-    return buildApp({ pool, mirror: createFakeMirror(), dataDir });
+    const app = await buildApp({ pool, mirror: createFakeMirror(), dataDir });
+    return withTestSession(app, pool);
   }
 
   it('uploads a TXT book, lists chapters, saves progress, and deletes it', async () => {
@@ -247,7 +249,7 @@ describe('uploads, reader, progress, and delete', () => {
   it('makes an M1-imported Gutenberg book readable by parsing chapters lazily', async () => {
     const realEpub = await fs.readFile(path.join(fixtures, 'real/pg1342.epub'));
     const mirror = createFakeMirror({ epub: realEpub });
-    const app = await buildApp({ pool, mirror, dataDir });
+    const app = await withTestSession(await buildApp({ pool, mirror, dataDir }), pool);
     await pool.query(
       `INSERT INTO gutenberg_catalog (gutenberg_id, title, authors, language)
        VALUES (1342, 'Pride and Prejudice', 'Austen, Jane, 1775-1817', 'en')`,

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Pool } from 'pg';
 import { buildApp } from '../src/app';
-import { createTestPool, prepareTestDb } from './helpers/db';
+import { createTestPool, prepareTestDb, resetTestDb } from './helpers/db';
 import { createFakeMirror } from './helpers/fakeMirror';
 
 const DEFAULT_USER_ID = '00000000-0000-4000-8000-000000000001';
@@ -12,6 +12,7 @@ describe('foundation', () => {
   beforeAll(async () => {
     pool = createTestPool();
     await prepareTestDb(pool);
+    await resetTestDb(pool);
   });
 
   afterAll(async () => {

@@ -2,7 +2,6 @@ import { gunzipSync } from 'node:zlib';
 import { parse } from 'csv-parse/sync';
 import type { Pool } from 'pg';
 import { AppError } from '../lib/errors';
-import { DEFAULT_USER_ID } from '../lib/user';
 import type { MirrorClient } from '../mirror/types';
 
 export interface CatalogRow {
@@ -28,6 +27,7 @@ export interface SearchParams {
   q: string;
   page: number;
   pageSize: number;
+  userId?: string | null;
 }
 
 export interface SearchItem {
@@ -277,7 +277,7 @@ export function createCatalogService({
        WHERE c.title ILIKE $1 OR c.authors ILIKE $1
        ORDER BY (c.title ILIKE $3) DESC, c.gutenberg_id ASC
        LIMIT $4 OFFSET $5`,
-      [like, DEFAULT_USER_ID, prefix, params.pageSize, offset],
+      [like, params.userId ?? null, prefix, params.pageSize, offset],
     );
 
     return {

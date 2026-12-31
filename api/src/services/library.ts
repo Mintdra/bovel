@@ -3,7 +3,6 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Pool } from 'pg';
 import { AppError } from '../lib/errors';
-import { DEFAULT_USER_ID } from '../lib/user';
 import { type BookFormat, MirrorError, type MirrorClient } from '../mirror/types';
 import { MAX_UPLOAD_BYTES, ParseError, parseBook, type ParsedChapter } from './parse';
 
@@ -52,14 +51,19 @@ export interface BookOutline {
 }
 
 export interface LibraryService {
-  importBook(gutenbergId: number): Promise<LibraryBook>;
-  uploadBook(filename: string, buffer: Buffer): Promise<LibraryBook>;
-  list(page: number, pageSize: number): Promise<LibraryPage>;
-  deleteBook(bookId: string): Promise<void>;
-  getBookOutline(bookId: string): Promise<BookOutline>;
-  getChapterContent(bookId: string, chapterId: string): Promise<ChapterContent>;
-  getProgress(bookId: string): Promise<ReadingProgress | null>;
-  saveProgress(bookId: string, chapterId: string, scrollFraction: number): Promise<ReadingProgress>;
+  importBook(userId: string, gutenbergId: number): Promise<LibraryBook>;
+  uploadBook(userId: string, filename: string, buffer: Buffer): Promise<LibraryBook>;
+  list(userId: string, page: number, pageSize: number): Promise<LibraryPage>;
+  deleteBook(userId: string, bookId: string): Promise<void>;
+  getBookOutline(userId: string, bookId: string): Promise<BookOutline>;
+  getChapterContent(userId: string, bookId: string, chapterId: string): Promise<ChapterContent>;
+  getProgress(userId: string, bookId: string): Promise<ReadingProgress | null>;
+  saveProgress(
+    userId: string,
+    bookId: string,
+    chapterId: string,
+    scrollFraction: number,
+  ): Promise<ReadingProgress>;
 }
 
 interface BookRow {
@@ -156,26 +160,26 @@ export function createLibraryService({
     return result.rows[0] ?? null;
   }
 
-  async function findBookById(bookId: string): Promise<BookRow | null> {
+  async function findBookById(userId: string, bookId: string): Promise<BookRow | null> {
     const result = await pool.query<BookRow>(
       `SELECT ${BOOK_COLUMNS}
        FROM books b
        LEFT JOIN reading_progress p ON p.book_id = b.id AND p.user_id = b.user_id
        LEFT JOIN chapters pc ON pc.id = p.chapter_id
        WHERE b.id = $1 AND b.user_id = $2`,
-      [bookId, DEFAULT_USER_ID],
+      [bookId, userId],
     );
     return result.rows[0] ?? null;
   }
 
-  async function findExistingBook(gutenbergId: number): Promise<BookRow | null> {
+  async function findExistingBook(userId: string, gutenbergId: number): Promise<BookRow | null> {
     const result = await pool.query<BookRow>(
       `SELECT ${BOOK_COLUMNS}
        FROM books b
        LEFT JOIN reading_progress p ON p.book_id = b.id AND p.user_id = b.user_id
        LEFT JOIN chapters pc ON pc.id = p.chapter_id
        WHERE b.user_id = $1 AND b.gutenberg_id = $2`,
-      [DEFAULT_USER_ID, gutenbergId],
+      [userId, gutenbergId],
     );
     return result.rows[0] ?? null;
   }
@@ -207,13 +211,13 @@ export function createLibraryService({
     );
   }
 
-  async function importBook(gutenbergId: number): Promise<LibraryBook> {
+  async function importBook(userId: string, gutenbergId: number): Promise<LibraryBook> {
     const catalogEntry = await findCatalogEntry(gutenbergId);
     if (!catalogEntry) {
       throw new AppError('BOOK_NOT_FOUND', `Book ${gutenbergId} was not found in the catalog.`);
     }
 
-    const existing = await findExistingBook(gutenbergId);
+    const existing = await findExistingBook(userId, gutenbergId);
     if (existing) {
       throw new AppError('ALREADY_IN_LIBRARY', 'This book is already in your library.', {
         bookId: existing.id,
@@ -222,12 +226,7 @@ export function createLibraryService({
 
     const download = await downloadBook(gutenbergId);
     const bookId = randomUUID();
-    const relativePath = path.posix.join(
-      'books',
-      DEFAULT_USER_ID,
-      bookId,
-      `source.${download.format}`,
-    );
+    const relativePath = path.posix.join('books', userId, bookId, `source.${download.format}`);
     const finalPath = path.join(dataDir, relativePath);
     const tmpDir = path.join(dataDir, 'tmp', bookId);
     const tmpPath = path.join(tmpDir, `source.${download.format}`);
@@ -245,7 +244,7 @@ export function createLibraryService({
                    file_path, imported_at`,
         [
           bookId,
-          DEFAULT_USER_ID,
+          userId,
           gutenbergId,
           catalogEntry.title,
           catalogEntry.authors,
@@ -259,7 +258,7 @@ export function createLibraryService({
     } catch (error) {
       await fs.rm(tmpDir, { recursive: true, force: true });
       if (isUniqueViolation(error)) {
-        const raced = await findExistingBook(gutenbergId);
+        const raced = await findExistingBook(userId, gutenbergId);
         throw new AppError('ALREADY_IN_LIBRARY', 'This book is already in your library.', {
           bookId: raced?.id,
         });
@@ -295,7 +294,11 @@ export function createLibraryService({
     }
   }
 
-  async function uploadBook(filename: string, buffer: Buffer): Promise<LibraryBook> {
+  async function uploadBook(
+    userId: string,
+    filename: string,
+    buffer: Buffer,
+  ): Promise<LibraryBook> {
     const extension = path.extname(filename).toLowerCase();
     const format: BookFormat | null =
       extension === '.txt' ? 'txt' : extension === '.epub' ? 'epub' : null;
@@ -321,7 +324,7 @@ export function createLibraryService({
 
     const bookId = randomUUID();
     const title = path.basename(filename, extension) || 'Untitled book';
-    const relativePath = path.posix.join('books', DEFAULT_USER_ID, bookId, `source.${format}`);
+    const relativePath = path.posix.join('books', userId, bookId, `source.${format}`);
     const finalPath = path.join(dataDir, relativePath);
     const tmpDir = path.join(dataDir, 'tmp', bookId);
     const tmpPath = path.join(tmpDir, `source.${format}`);
@@ -340,7 +343,7 @@ export function createLibraryService({
          VALUES ($1, $2, NULL, $3, '', '', $4, 'upload', 'upload', $5, $6)
          RETURNING id, gutenberg_id, title, authors, language, format, source, source_mirror,
                    file_path, imported_at`,
-        [bookId, DEFAULT_USER_ID, title, format, relativePath, filename],
+        [bookId, userId, title, format, relativePath, filename],
       );
       inserted = result.rows[0];
       await insertChapters(client, bookId, chapters);
@@ -413,11 +416,11 @@ export function createLibraryService({
     }
   }
 
-  async function list(page: number, pageSize: number): Promise<LibraryPage> {
+  async function list(userId: string, page: number, pageSize: number): Promise<LibraryPage> {
     const offset = (page - 1) * pageSize;
     const totalResult = await pool.query<{ total: number }>(
       'SELECT COUNT(*)::int AS total FROM books WHERE user_id = $1',
-      [DEFAULT_USER_ID],
+      [userId],
     );
     const result = await pool.query<BookRow>(
       `SELECT ${BOOK_COLUMNS}
@@ -427,7 +430,7 @@ export function createLibraryService({
        WHERE b.user_id = $1
        ORDER BY b.imported_at DESC, b.id ASC
        LIMIT $2 OFFSET $3`,
-      [DEFAULT_USER_ID, pageSize, offset],
+      [userId, pageSize, offset],
     );
 
     return {
@@ -438,16 +441,16 @@ export function createLibraryService({
     };
   }
 
-  async function deleteBook(bookId: string): Promise<void> {
+  async function deleteBook(userId: string, bookId: string): Promise<void> {
     const existing = await pool.query<{ file_path: string }>(
       'SELECT file_path FROM books WHERE id = $1 AND user_id = $2',
-      [bookId, DEFAULT_USER_ID],
+      [bookId, userId],
     );
     const row = existing.rows[0];
     if (!row) {
       throw new AppError('BOOK_NOT_FOUND', 'Book not found.');
     }
-    await pool.query('DELETE FROM books WHERE id = $1 AND user_id = $2', [bookId, DEFAULT_USER_ID]);
+    await pool.query('DELETE FROM books WHERE id = $1 AND user_id = $2', [bookId, userId]);
     const bookDir = path.dirname(row.file_path);
     await fs.rm(path.join(dataDir, bookDir), { recursive: true, force: true });
     const userDir = path.dirname(bookDir);
@@ -456,8 +459,8 @@ export function createLibraryService({
     }
   }
 
-  async function getBookOutline(bookId: string): Promise<BookOutline> {
-    const book = await findBookById(bookId);
+  async function getBookOutline(userId: string, bookId: string): Promise<BookOutline> {
+    const book = await findBookById(userId, bookId);
     if (!book) {
       throw new AppError('BOOK_NOT_FOUND', 'Book not found.');
     }
@@ -478,14 +481,18 @@ export function createLibraryService({
       number: row.chapter_number,
       title: row.title,
     }));
-    const freshBook = await findBookById(bookId);
+    const freshBook = await findBookById(userId, bookId);
     return {
       book: toBook({ ...(freshBook ?? book), chapter_count: chapters.length }),
       chapters,
     };
   }
 
-  async function getChapterContent(bookId: string, chapterId: string): Promise<ChapterContent> {
+  async function getChapterContent(
+    userId: string,
+    bookId: string,
+    chapterId: string,
+  ): Promise<ChapterContent> {
     const result = await pool.query<{
       id: string;
       chapter_number: number;
@@ -496,7 +503,7 @@ export function createLibraryService({
        FROM chapters c
        JOIN books b ON b.id = c.book_id
        WHERE c.id = $1 AND c.book_id = $2 AND b.user_id = $3`,
-      [chapterId, bookId, DEFAULT_USER_ID],
+      [chapterId, bookId, userId],
     );
     const row = result.rows[0];
     if (!row) {
@@ -510,10 +517,10 @@ export function createLibraryService({
     };
   }
 
-  async function getProgress(bookId: string): Promise<ReadingProgress | null> {
+  async function getProgress(userId: string, bookId: string): Promise<ReadingProgress | null> {
     const book = await pool.query('SELECT 1 FROM books WHERE id = $1 AND user_id = $2', [
       bookId,
-      DEFAULT_USER_ID,
+      userId,
     ]);
     if (book.rows.length === 0) {
       throw new AppError('BOOK_NOT_FOUND', 'Book not found.');
@@ -527,7 +534,7 @@ export function createLibraryService({
        FROM reading_progress p
        JOIN chapters c ON c.id = p.chapter_id
        WHERE p.user_id = $1 AND p.book_id = $2`,
-      [DEFAULT_USER_ID, bookId],
+      [userId, bookId],
     );
     const row = result.rows[0];
     if (!row) {
@@ -545,13 +552,14 @@ export function createLibraryService({
   }
 
   async function saveProgress(
+    userId: string,
     bookId: string,
     chapterId: string,
     scrollFraction: number,
   ): Promise<ReadingProgress> {
     const book = await pool.query('SELECT 1 FROM books WHERE id = $1 AND user_id = $2', [
       bookId,
-      DEFAULT_USER_ID,
+      userId,
     ]);
     if (book.rows.length === 0) {
       throw new AppError('BOOK_NOT_FOUND', 'Book not found.');
@@ -573,7 +581,7 @@ export function createLibraryService({
            scroll_fraction = EXCLUDED.scroll_fraction,
            updated_at = now()
        RETURNING updated_at`,
-      [DEFAULT_USER_ID, bookId, chapterId, scrollFraction],
+      [userId, bookId, chapterId, scrollFraction],
     );
 
     return {

@@ -24,6 +24,17 @@ describe('StatusView', () => {
     expect(screen.queryByText('Not ready')).not.toBeInTheDocument();
   });
 
+  it('shows sign-in links when ready but signed out', () => {
+    render(<StatusView state={{ status: 'ready', user: null }} />);
+
+    expect(screen.getByRole('status')).toHaveTextContent('Running — ready');
+    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login');
+    expect(screen.getByRole('link', { name: 'create an account' })).toHaveAttribute(
+      'href',
+      '/register',
+    );
+  });
+
   it('shows the not-ready state with reason and hint, without success wording', () => {
     render(<StatusView state={{ status: 'not-ready', reason: 'The database is unavailable.' }} />);
 

@@ -7,8 +7,10 @@ import {
   libraryListSchema,
   progressSchema,
 } from '../schemas/library';
+import type { AuthService } from '../services/auth';
 import type { LibraryService } from '../services/library';
 import { MAX_UPLOAD_BYTES } from '../services/parse';
+import { requireUser } from './auth';
 
 function isTooLargeError(error: unknown): boolean {
   const candidate = error as { code?: string; statusCode?: number };
@@ -17,20 +19,23 @@ function isTooLargeError(error: unknown): boolean {
 
 export function registerLibraryRoutes(
   app: FastifyInstance,
-  { library }: { library: LibraryService },
+  { library, auth }: { library: LibraryService; auth: AuthService },
 ): void {
   app.get('/library/books', async (request) => {
+    const user = await requireUser(auth, request);
     const params = libraryListSchema.parse(request.query);
-    return library.list(params.page, params.pageSize);
+    return library.list(user.id, params.page, params.pageSize);
   });
 
   app.post('/library/books', async (request, reply) => {
+    const user = await requireUser(auth, request);
     const body = importBookSchema.parse(request.body);
-    const book = await library.importBook(body.gutenbergId);
+    const book = await library.importBook(user.id, body.gutenbergId);
     return reply.code(201).send(book);
   });
 
   app.post('/library/upload', async (request, reply) => {
+    const user = await requireUser(auth, request);
     let part;
     try {
       part = await request.file();
@@ -59,34 +64,39 @@ export function registerLibraryRoutes(
       throw new AppError('FILE_TOO_LARGE', 'File is larger than 25 MB.');
     }
 
-    const book = await library.uploadBook(part.filename, buffer);
+    const book = await library.uploadBook(user.id, part.filename, buffer);
     return reply.code(201).send(book);
   });
 
   app.get('/library/books/:id/chapters', async (request) => {
+    const user = await requireUser(auth, request);
     const { id } = bookParamsSchema.parse(request.params);
-    return library.getBookOutline(id);
+    return library.getBookOutline(user.id, id);
   });
 
   app.get('/library/books/:id/chapters/:chapterId', async (request) => {
+    const user = await requireUser(auth, request);
     const { id, chapterId } = chapterParamsSchema.parse(request.params);
-    return library.getChapterContent(id, chapterId);
+    return library.getChapterContent(user.id, id, chapterId);
   });
 
   app.get('/library/books/:id/progress', async (request) => {
+    const user = await requireUser(auth, request);
     const { id } = bookParamsSchema.parse(request.params);
-    return library.getProgress(id);
+    return library.getProgress(user.id, id);
   });
 
   app.put('/library/books/:id/progress', async (request) => {
+    const user = await requireUser(auth, request);
     const { id } = bookParamsSchema.parse(request.params);
     const body = progressSchema.parse(request.body);
-    return library.saveProgress(id, body.chapterId, body.scrollFraction);
+    return library.saveProgress(user.id, id, body.chapterId, body.scrollFraction);
   });
 
   app.delete('/library/books/:id', async (request, reply) => {
+    const user = await requireUser(auth, request);
     const { id } = bookParamsSchema.parse(request.params);
-    await library.deleteBook(id);
+    await library.deleteBook(user.id, id);
     return reply.code(204).send();
   });
 }

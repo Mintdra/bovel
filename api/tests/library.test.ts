@@ -5,6 +5,7 @@ import type { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app';
 import { createFakeMirror, type FakeMirrorOptions } from './helpers/fakeMirror';
+import { withTestSession } from './helpers/auth';
 import { createTestPool, prepareTestDb, resetTestDb } from './helpers/db';
 
 describe('library import and listing', () => {
@@ -36,7 +37,7 @@ describe('library import and listing', () => {
 
   async function makeApp(options: FakeMirrorOptions = {}) {
     const mirror = createFakeMirror(options);
-    const app = await buildApp({ pool, mirror, dataDir });
+    const app = await withTestSession(await buildApp({ pool, mirror, dataDir }), pool);
     return { app, mirror };
   }
 

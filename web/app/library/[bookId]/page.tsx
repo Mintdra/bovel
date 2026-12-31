@@ -1,9 +1,14 @@
 import { Suspense } from 'react';
 import { ReaderClient } from '@/components/ReaderClient';
+import { RequireAuth } from '@/components/RequireAuth';
 
 async function BookReader({ params }: { params: Promise<{ bookId: string }> }) {
   const { bookId } = await params;
-  return <ReaderClient bookId={bookId} />;
+  return (
+    <RequireAuth>
+      <ReaderClient bookId={bookId} />
+    </RequireAuth>
+  );
 }
 
 export default function BookPage({ params }: { params: Promise<{ bookId: string }> }) {

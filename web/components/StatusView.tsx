@@ -1,6 +1,8 @@
+import Link from 'next/link';
+
 export type StatusState =
   | { status: 'loading' }
-  | { status: 'ready'; user: { id: string; displayName: string } }
+  | { status: 'ready'; user: { id: string; displayName: string } | null }
   | { status: 'not-ready'; reason: string };
 
 export function StatusView({ state }: { state: StatusState }) {
@@ -19,12 +21,32 @@ export function StatusView({ state }: { state: StatusState }) {
           <p role="status" className="mt-2 font-serif text-3xl text-spine-dark">
             Running — ready
           </p>
-          <dl className="mt-6 border-t border-rule pt-4 text-sm">
-            <div className="flex justify-between gap-4">
-              <dt className="text-ink-soft">Local user</dt>
-              <dd className="font-medium text-ink">{state.user.displayName}</dd>
-            </div>
-          </dl>
+          {state.user ? (
+            <dl className="mt-6 border-t border-rule pt-4 text-sm">
+              <div className="flex justify-between gap-4">
+                <dt className="text-ink-soft">Local user</dt>
+                <dd className="font-medium text-ink">{state.user.displayName}</dd>
+              </div>
+            </dl>
+          ) : (
+            <p className="mt-5 border-t border-rule pt-4 text-sm leading-6 text-ink-soft">
+              Not signed in.{' '}
+              <Link
+                href="/login"
+                className="font-medium text-spine-dark underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-plum"
+              >
+                Sign in
+              </Link>{' '}
+              or{' '}
+              <Link
+                href="/register"
+                className="font-medium text-spine-dark underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-plum"
+              >
+                create an account
+              </Link>
+              .
+            </p>
+          )}
         </>
       )}
 

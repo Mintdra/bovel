@@ -1,10 +1,12 @@
 import type { FastifyInstance } from 'fastify';
 import { searchSchema } from '../schemas/gutenberg';
+import type { AuthService } from '../services/auth';
 import type { CatalogService } from '../services/catalog';
+import { optionalUser } from './auth';
 
 export function registerGutenbergRoutes(
   app: FastifyInstance,
-  { catalog }: { catalog: CatalogService },
+  { catalog, auth }: { catalog: CatalogService; auth: AuthService },
 ): void {
   app.get('/gutenberg/catalog', async () => {
     return catalog.getStatus();
@@ -16,6 +18,7 @@ export function registerGutenbergRoutes(
 
   app.get('/gutenberg/search', async (request) => {
     const params = searchSchema.parse(request.query);
-    return catalog.search(params);
+    const user = await optionalUser(auth, request);
+    return catalog.search({ ...params, userId: user?.id ?? null });
   });
 }

@@ -5,6 +5,7 @@ import { type Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app';
 import { createFakeMirror } from './helpers/fakeMirror';
+import { withTestSession } from './helpers/auth';
 import { createTestPool, prepareTestDb, resetTestDb } from './helpers/db';
 
 describe('library persistence and M2 readiness', () => {
@@ -28,11 +29,14 @@ describe('library persistence and M2 readiness', () => {
     );
 
     const importingMirror = createFakeMirror();
-    const firstApp = await buildApp({
-      pool: firstPool,
-      mirror: importingMirror,
-      dataDir,
-    });
+    const firstApp = await withTestSession(
+      await buildApp({
+        pool: firstPool,
+        mirror: importingMirror,
+        dataDir,
+      }),
+      firstPool,
+    );
     const imported = await firstApp.inject({
       method: 'POST',
       url: '/library/books',
@@ -47,11 +51,14 @@ describe('library persistence and M2 readiness', () => {
     const secondPool: Pool = createTestPool();
     await prepareTestDb(secondPool);
     const offlineMirror = createFakeMirror({ failCatalog: true, failEpub: true, failTxt: true });
-    const secondApp = await buildApp({
-      pool: secondPool,
-      mirror: offlineMirror,
-      dataDir,
-    });
+    const secondApp = await withTestSession(
+      await buildApp({
+        pool: secondPool,
+        mirror: offlineMirror,
+        dataDir,
+      }),
+      secondPool,
+    );
 
     const list = await secondApp.inject({ method: 'GET', url: '/library/books' });
     expect(list.statusCode).toBe(200);
