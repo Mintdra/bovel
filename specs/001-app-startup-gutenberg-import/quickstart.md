@@ -87,8 +87,9 @@ All four scripts MUST pass in both workspaces before M0/M1 is considered done.
      shows, last-updated time unchanged, searches still work.
    - Full-refresh check through the rewrite: with the full ~90k-row catalog, the same
      `POST http://localhost:3000/api/gutenberg/catalog/refresh` completes without timing out
-     (Next.js rewrite proxy timeout is set to 120000 ms via `experimental.proxyTimeout`; raise it
-     and update `decision.md` if a full refresh ever approaches that limit).
+     (Next.js rewrite proxy timeout is set to 180000 ms via `experimental.proxyTimeout` and
+     `CATALOG_TIMEOUT_MS=120000`; raise them and update `decision.md` if a full refresh ever
+     approaches those limits).
 8. Import: on a result for a book not in the library, click **Import**.
    - Expected: button shows "Importing…" then "Added to your library: <title>", row becomes "In
      your library". Open `http://localhost:3000/library`: the book is listed with title, author,

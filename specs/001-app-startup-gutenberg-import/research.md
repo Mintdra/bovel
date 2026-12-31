@@ -85,9 +85,10 @@ items remain.
 
 - **Decision**: `MirrorClient` interface with methods `fetchCatalogCsvGz()` and
   `fetchBookFile(gutenbergId, format)`. HTTP implementation tries each URL in
-  `GUTENBERG_MIRROR_URLS` in order with a timeout (`AbortSignal.timeout`, e.g. 10 s catalog /
-  30 s book), tries `epub` then `txt` for imports, and never contacts `gutenberg.org`. Tests
-  inject a fake `MirrorClient` (fixture bytes or forced failures).
+  `GUTENBERG_MIRROR_URLS` in order with a timeout (`AbortSignal.timeout`, default 120 s catalog
+  because the mirror download measured ~70 s from Docker / 30 s book), tries `epub` then `txt`
+  for imports, and never contacts `gutenberg.org`. Tests inject a fake `MirrorClient` (fixture
+  bytes or forced failures).
 - **Rationale**: Satisfies no-scraping and fallback requirements, makes failure scenarios
   (unreachable/timeout/missing format) fully testable offline.
 - **Alternatives considered**: Direct `fetch` calls inside services (hard to test), Gutendex
@@ -120,8 +121,9 @@ items remain.
   wrapped in `<Suspense>` (with `await connection()` before fetching), keeping a static shell and
   streaming live status. M1 `/search` and `/library` pages are thin Server Component shells that
   render Client Components performing `/api/...` fetches; no `proxy.ts` is added.
-  Next.js's external rewrite proxy times out at 30 s by default; set
-  `experimental.proxyTimeout: 120000` (2 min) so the synchronous full catalog refresh through
+  Next.js's external rewrite proxy times out at 30 s by default; a full catalog download measured
+  ~70 s from Docker (~5.6 MB gz), so set `experimental.proxyTimeout: 180000` (3 min) and
+  `CATALOG_TIMEOUT_MS=120000` so the synchronous full catalog refresh through
   `POST /api/gutenberg/catalog/refresh` cannot time out; raise and record in `decision.md` if a
   full refresh ever approaches that limit (T041 verifies this end-to-end).
 - **Rationale**: Matches `decision.md`; avoids Next 16 `proxy.ts` 10 MB body cap (needed for M2

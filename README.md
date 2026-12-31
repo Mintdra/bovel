@@ -1,36 +1,70 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Bovel
 
-## Getting Started
+A personal reading and writing website for novels. Read free books from Project Gutenberg, keep
+a private library of your own, and (in later milestones) upload webnovels and write your own.
 
-First, run the development server:
+Built as a learning project for REST APIs, Docker, and backend development. Architecture
+decisions live in [`decision.md`](./decision.md); specs, plans, and tasks live in
+[`specs/`](./specs/).
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Repository layout
+
+- `web/` — Next.js 16 (App Router) + React 19 + Tailwind CSS 4 frontend.
+- `api/` — Fastify 5 + TypeScript REST API, with SQL migrations, mirror client, catalog and
+  library services.
+- `compose.yml` — Docker Compose stack: `web`, `api`, `db` (Postgres 17), and `db_test` under the
+  `test` profile. All published ports bind to `127.0.0.1` only.
+- `data/` — runtime book storage (`data/books/{user_id}/{book_id}/source.{epub|txt}`), ignored by
+  git except `.gitkeep`.
+- `specs/001-app-startup-gutenberg-import/` — spec, plan, research, data model, API/UI contracts,
+  quickstart, and tasks for M0–M1.
+
+The browser calls the API through the same-origin `/api/*` rewrite in `web/next.config.ts`
+(`API_INTERNAL_URL`, default `http://api:3001`). The API is not published to the host.
+
+## Run
+
+```powershell
+docker compose up -d --build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- `/` — landing/status page showing whether the app is ready and the local user (`Local Reader`).
+- `/search` — search the Gutenberg catalog by title or author (20 per page), refresh the catalog,
+  and import books with one click.
+- `/library` — imported books with title, author, language, format, import date, and source mirror.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+On first start the catalog (~78k rows) loads automatically from `https://gutenberg.pglaf.org`.
+A full refresh through the browser takes about 70–80 s because the mirror download is ~5.6 MB;
+`experimental.proxyTimeout` is set to 180000 ms and `CATALOG_TIMEOUT_MS` to 120000 to allow it.
+Never contact `gutenberg.org` directly; all Gutenberg traffic goes to official mirrors.
 
-## Learn More
+## Quality gates
 
-To learn more about Next.js, take a look at the following resources:
+Each workspace (`web/` and `api/`) has npm scripts `lint`, `format:check`, `typecheck`, and
+`test`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```powershell
+docker compose --profile test up -d db_test
+docker compose exec api npm run lint
+docker compose exec api npm run format:check
+docker compose exec api npm run typecheck
+docker compose exec api npm test
+docker compose exec web npm run lint
+docker compose exec web npm run format:check
+docker compose exec web npm run typecheck
+docker compose exec web npm test
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## M0–M1 features
 
-## Deploy on Vercel
+- **M0** — monorepo + Compose stack, Postgres migrations with a seeded default user, `/health`,
+  `/ready`, `/me` API endpoints through the `/api` rewrite, landing page ready/not-ready states.
+- **M1** — local Gutenberg catalog import from official mirrors (atomic refresh, single refresh
+  at a time, old catalog kept on failure, manual Refresh catalog button), local paginated
+  title/author search, one-click import (EPUB preferred, TXT fallback) stored as files +
+  Postgres metadata with duplicate prevention, and a library page.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Out of scope for this spec: reading/chapter parsing and uploads (M2), login (M3), writing editor
+(M4), delete/notes, HTML import, scraping.

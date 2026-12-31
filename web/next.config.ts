@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
   experimental: {
     agentFeedback: true,
     // Full Gutenberg catalog refresh goes through the /api rewrite; default 30s is too tight.
-    proxyTimeout: 120_000,
+    proxyTimeout: 180_000,
   },
   cacheComponents: true,
   partialPrefetching: true,

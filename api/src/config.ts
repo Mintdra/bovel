@@ -28,7 +28,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     databaseUrl,
     dataDir: env.DATA_DIR ?? '/app/data',
     mirrorUrls,
-    catalogTimeoutMs: Number(env.CATALOG_TIMEOUT_MS ?? '10000'),
+    catalogTimeoutMs: Number(env.CATALOG_TIMEOUT_MS ?? '120000'),
     bookTimeoutMs: Number(env.BOOK_TIMEOUT_MS ?? '30000'),
   };
 }

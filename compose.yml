@@ -38,6 +38,8 @@ services:
       TEST_DATABASE_URL: postgres://bovel:bovel@db_test:5432/bovel_test
       DATA_DIR: /app/data
       GUTENBERG_MIRROR_URLS: https://gutenberg.pglaf.org
+      CATALOG_TIMEOUT_MS: 120000
+      BOOK_TIMEOUT_MS: 30000
     depends_on:
       db:
         condition: service_healthy
