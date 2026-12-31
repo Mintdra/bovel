@@ -1,0 +1,64 @@
+import type { FastifyInstance } from 'fastify';
+import { ZodError } from 'zod';
+
+export const ERROR_STATUS = {
+  VALIDATION_ERROR: 400,
+  BOOK_NOT_FOUND: 404,
+  NOT_FOUND: 404,
+  ALREADY_IN_LIBRARY: 409,
+  REFRESH_IN_PROGRESS: 409,
+  DOWNLOAD_FAILED: 502,
+  CATALOG_REFRESH_FAILED: 502,
+  CATALOG_UNAVAILABLE: 503,
+  INTERNAL_ERROR: 500,
+} as const;
+
+export type ErrorCode = keyof typeof ERROR_STATUS;
+
+export class AppError extends Error {
+  readonly code: ErrorCode;
+  readonly statusCode: number;
+  readonly details?: unknown;
+
+  constructor(code: ErrorCode, message: string, details?: unknown) {
+    super(message);
+    this.name = 'AppError';
+    this.code = code;
+    this.statusCode = ERROR_STATUS[code];
+    this.details = details;
+  }
+}
+
+export function errorBody(code: string, message: string, details?: unknown) {
+  const error: Record<string, unknown> = { code, message };
+  if (details !== undefined) {
+    error.details = details;
+  }
+  return { error };
+}
+
+export function registerErrorHandlers(app: FastifyInstance): void {
+  app.setNotFoundHandler((_request, reply) => {
+    return reply.code(404).send(errorBody('NOT_FOUND', 'Route not found.'));
+  });
+
+  app.setErrorHandler((error, request, reply) => {
+    if (error instanceof AppError) {
+      return reply.code(error.statusCode).send(errorBody(error.code, error.message, error.details));
+    }
+
+    if (error instanceof ZodError) {
+      return reply
+        .code(400)
+        .send(errorBody('VALIDATION_ERROR', 'Invalid request data.', error.issues));
+    }
+
+    if ((error as { validation?: unknown }).validation) {
+      const message = (error as { message?: string }).message ?? 'Invalid request.';
+      return reply.code(400).send(errorBody('VALIDATION_ERROR', message));
+    }
+
+    request.log.error(error);
+    return reply.code(500).send(errorBody('INTERNAL_ERROR', 'Something went wrong.'));
+  });
+}

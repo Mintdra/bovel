@@ -1,0 +1,40 @@
+@import 'tailwindcss';
+
+:root {
+  --paper: #eef1ea;
+  --ink: #1b211e;
+  --ink-soft: #4b5650;
+  --spine: #14524e;
+  --spine-dark: #0d3835;
+  --plum: #6b3654;
+  --sage: #a9b9a6;
+  --rule: #c6cec2;
+  --alert: #8f2f3f;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-spine: var(--spine);
+  --color-spine-dark: var(--spine-dark);
+  --color-plum: var(--plum);
+  --color-sage: var(--sage);
+  --color-rule: var(--rule);
+  --color-alert: var(--alert);
+  --font-serif: var(--font-newsreader);
+  --font-sans: var(--font-plex-sans);
+}
+
+body {
+  background-color: var(--paper);
+  background-image: repeating-linear-gradient(
+    0deg,
+    transparent 0,
+    transparent 3px,
+    rgb(20 82 78 / 0.018) 3px,
+    rgb(20 82 78 / 0.018) 4px
+  );
+  color: var(--ink);
+  font-family: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
+}

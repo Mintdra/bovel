@@ -1,0 +1,7 @@
+Sample Book
+
+Chapter 1
+Once upon a sample.
+
+Chapter 2
+The end of the sample.

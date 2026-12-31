@@ -1,0 +1,51 @@
+Text#,Type,Issued,Title,Language,Authors,Subjects,LoCC,Bookshelves
+1,Text,2000-01-01,The Chronicle of Example Volume 1,en,"Author, Example 1, 1900-",Fiction,PS,Category: Novels
+2,Text,2000-01-01,The Chronicle of Example Volume 2,en,"Author, Example 2, 1900-",Fiction,PS,Category: Novels
+3,Text,2000-01-01,The Chronicle of Example Volume 3,en,"Author, Example 3, 1900-",Fiction,PS,Category: Novels
+4,Text,2000-01-01,The Chronicle of Example Volume 4,en,"Author, Example 4, 1900-",Fiction,PS,Category: Novels
+5,Text,2000-01-01,The Chronicle of Example Volume 5,en,"Author, Example 5, 1900-",Fiction,PS,Category: Novels
+6,Text,2000-01-01,The Chronicle of Example Volume 6,en,"Author, Example 6, 1900-",Fiction,PS,Category: Novels
+7,Text,2000-01-01,The Chronicle of Example Volume 7,en,"Author, Example 7, 1900-",Fiction,PS,Category: Novels
+8,Text,2000-01-01,The Chronicle of Example Volume 8,en,"Author, Example 8, 1900-",Fiction,PS,Category: Novels
+9,Text,2000-01-01,The Chronicle of Example Volume 9,en,"Author, Example 9, 1900-",Fiction,PS,Category: Novels
+10,Text,2000-01-01,The Chronicle of Example Volume 10,en,"Author, Example 10, 1900-",Fiction,PS,Category: Novels
+11,Text,2000-01-01,The Chronicle of Example Volume 11,en,"Author, Example 11, 1900-",Fiction,PS,Category: Novels
+12,Text,2000-01-01,The Chronicle of Example Volume 12,en,"Author, Example 12, 1900-",Fiction,PS,Category: Novels
+13,Text,2000-01-01,The Chronicle of Example Volume 13,en,"Author, Example 13, 1900-",Fiction,PS,Category: Novels
+14,Text,2000-01-01,The Chronicle of Example Volume 14,en,"Author, Example 14, 1900-",Fiction,PS,Category: Novels
+15,Text,2000-01-01,The Chronicle of Example Volume 15,en,"Author, Example 15, 1900-",Fiction,PS,Category: Novels
+16,Text,2000-01-01,The Chronicle of Example Volume 16,en,"Author, Example 16, 1900-",Fiction,PS,Category: Novels
+17,Text,2000-01-01,The Chronicle of Example Volume 17,en,"Author, Example 17, 1900-",Fiction,PS,Category: Novels
+18,Text,2000-01-01,The Chronicle of Example Volume 18,en,"Author, Example 18, 1900-",Fiction,PS,Category: Novels
+19,Text,2000-01-01,The Chronicle of Example Volume 19,en,"Author, Example 19, 1900-",Fiction,PS,Category: Novels
+20,Text,2000-01-01,The Chronicle of Example Volume 20,en,"Author, Example 20, 1900-",Fiction,PS,Category: Novels
+21,Text,2000-01-01,The Chronicle of Example Volume 21,en,"Author, Example 21, 1900-",Fiction,PS,Category: Novels
+22,Text,2000-01-01,The Chronicle of Example Volume 22,en,"Author, Example 22, 1900-",Fiction,PS,Category: Novels
+23,Text,2000-01-01,The Chronicle of Example Volume 23,en,"Author, Example 23, 1900-",Fiction,PS,Category: Novels
+24,Text,2000-01-01,The Chronicle of Example Volume 24,en,"Author, Example 24, 1900-",Fiction,PS,Category: Novels
+25,Text,2000-01-01,The Chronicle of Example Volume 25,en,"Author, Example 25, 1900-",Fiction,PS,Category: Novels
+1342,Text,1998-06-01,Pride and Prejudice,en,"Austen, Jane, 1775-1817",Fiction,PR,Category: Novels
+1343,Text,2000-01-01,Emma,en,"Austen, Jane, 1775-1817",Fiction,PR,Category: Novels
+1344,Text,2000-01-01,Sense and Sensibility,en,"Austen, Jane, 1775-1817",Fiction,PR,Category: Novels
+1345,Text,2000-01-01,Persuasion,en,"Austen, Jane, 1775-1817",Fiction,PR,Category: Novels
+1346,Text,2000-01-01,Mansfield Park,en,"Austen, Jane, 1775-1817",Fiction,PR,Category: Novels
+201,Text,2001-01-01,Collected Works 1,en,"Writer, Sample 1, 1950-",Essays,AC,Category: Essays
+202,Text,2001-01-01,Collected Works 2,fr,"Writer, Sample 2, 1950-",Essays,AC,Category: Essays
+203,Text,2001-01-01,Collected Works 3,en,"Writer, Sample 3, 1950-",Essays,AC,Category: Essays
+204,Text,2001-01-01,Collected Works 4,fr,"Writer, Sample 4, 1950-",Essays,AC,Category: Essays
+205,Text,2001-01-01,Collected Works 5,en,"Writer, Sample 5, 1950-",Essays,AC,Category: Essays
+206,Text,2001-01-01,Collected Works 6,fr,"Writer, Sample 6, 1950-",Essays,AC,Category: Essays
+207,Text,2001-01-01,Collected Works 7,en,"Writer, Sample 7, 1950-",Essays,AC,Category: Essays
+208,Text,2001-01-01,Collected Works 8,fr,"Writer, Sample 8, 1950-",Essays,AC,Category: Essays
+209,Text,2001-01-01,Collected Works 9,en,"Writer, Sample 9, 1950-",Essays,AC,Category: Essays
+210,Text,2001-01-01,Collected Works 10,fr,"Writer, Sample 10, 1950-",Essays,AC,Category: Essays
+211,Text,2001-01-01,Collected Works 11,en,"Writer, Sample 11, 1950-",Essays,AC,Category: Essays
+212,Text,2001-01-01,Collected Works 12,fr,"Writer, Sample 12, 1950-",Essays,AC,Category: Essays
+213,Text,2001-01-01,Collected Works 13,en,"Writer, Sample 13, 1950-",Essays,AC,Category: Essays
+214,Text,2001-01-01,Collected Works 14,fr,"Writer, Sample 14, 1950-",Essays,AC,Category: Essays
+215,Text,2001-01-01,Collected Works 15,en,"Writer, Sample 15, 1950-",Essays,AC,Category: Essays
+,Text,1971-12-01,Missing ID,en,No Author,,,
+abc,Text,1971-12-01,Non-numeric ID,en,No Author,,,
+9997,Text,1971-12-01,,en,No Title,,,
+9999,Sound,1971-12-01,Audio Book,en,"Speaker, Someone, 1900-",,,
+9998,Dataset,1971-12-01,Data Set,en,"Corpus, Sample",,,
