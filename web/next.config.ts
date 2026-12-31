@@ -5,6 +5,7 @@ const apiInternalUrl = process.env.API_INTERNAL_URL ?? 'http://api:3001';
 const nextConfig: NextConfig = {
   experimental: {
     agentFeedback: true,
+    agentUpgrade: 'security',
     // Full Gutenberg catalog refresh goes through the /api rewrite; default 30s is too tight.
     proxyTimeout: 180_000,
   },
