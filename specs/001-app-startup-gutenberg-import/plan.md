@@ -29,9 +29,11 @@ Fastify 5.x; PostgreSQL 17 (`postgres:17-alpine`).
 **Primary Dependencies**:
 - `web/`: `next`, `react`, `react-dom`, `tailwindcss` + `@tailwindcss/turbopack`; dev: `eslint`,
   `eslint-config-next`, `prettier`, `typescript`, `vitest`, `jsdom`, `@testing-library/react`,
-  `@testing-library/jest-dom`; `experimental.proxyTimeout: 180000` in `next.config.ts` so a full
-  catalog refresh through the rewrite does not hit Next.js's default 30 s proxy timeout (mirror
-  download measured ~70 s from Docker, so `CATALOG_TIMEOUT_MS=120000`).
+  `@testing-library/jest-dom`; `experimental.proxyClientMaxBodySize: '30mb'` (rewrite/dev proxy
+  buffers bodies at 10 MB by default; M2 25 MB uploads need more), and
+  `experimental.proxyTimeout: 180000` in `next.config.ts` so a full catalog refresh through the
+  rewrite does not hit Next.js's default 30 s proxy timeout (mirror download measured ~70 s from
+  Docker, so `CATALOG_TIMEOUT_MS=120000`).
 - `api/`: `fastify`, `pg`, `zod`, `csv-parse`; dev: `tsx`, `vitest`, `typescript`, `eslint`,
   `typescript-eslint`, `prettier`, `@types/node`, `@types/pg`.
 - No ORM, no HTTP client library (Node 22 global `fetch`), no `proxy.ts`.

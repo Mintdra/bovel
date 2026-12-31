@@ -118,6 +118,149 @@ describe('LibraryClient', () => {
     expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
   });
 
+  it('uploads a TXT file and refreshes the library', async () => {
+    let uploaded = false;
+    const fetchMock = mockFetch(async (url, init) => {
+      if (url.startsWith('/api/library/books?') && (!init?.method || init.method === 'GET')) {
+        return jsonResponse(
+          uploaded
+            ? {
+                items: [
+                  book({
+                    source: 'upload',
+                    gutenbergId: null,
+                    chapterCount: 3,
+                    title: 'my-webnovel',
+                  }),
+                ],
+                total: 1,
+                page: 1,
+                pageSize: 20,
+              }
+            : { items: [], total: 0, page: 1, pageSize: 20 },
+        );
+      }
+      if (url === '/api/library/upload' && init?.method === 'POST') {
+        uploaded = true;
+        return jsonResponse(
+          book({ source: 'upload', gutenbergId: null, chapterCount: 3, title: 'my-webnovel' }),
+          201,
+        );
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+
+    render(<LibraryClient />);
+    await screen.findByText('Your library is empty.');
+
+    const file = new File(['Chapter 1\nHello world from my story.'], 'my-webnovel.txt', {
+      type: 'text/plain',
+    });
+    fireEvent.change(screen.getByLabelText(/Upload a book \(TXT or EPUB/), {
+      target: { files: [file] },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Upload' }));
+
+    expect(await screen.findByText('Added to your library: my-webnovel')).toBeInTheDocument();
+    expect(await screen.findByText('my-webnovel')).toBeInTheDocument();
+    const uploadCall = fetchMock.mock.calls.find(([url]) => String(url) === '/api/library/upload');
+    expect(uploadCall).toBeDefined();
+  });
+
+  it('rejects a wrong file type before uploading', async () => {
+    const fetchMock = mockFetch((url) => {
+      if (url.startsWith('/api/library/books')) {
+        return jsonResponse({ items: [], total: 0, page: 1, pageSize: 20 });
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+
+    render(<LibraryClient />);
+    await screen.findByText('Your library is empty.');
+
+    const file = new File(['%PDF'], 'notes.pdf', { type: 'application/pdf' });
+    fireEvent.change(screen.getByLabelText(/Upload a book \(TXT or EPUB/), {
+      target: { files: [file] },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Upload' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Only TXT and EPUB files are supported.',
+    );
+    expect(fetchMock.mock.calls.some(([url]) => String(url) === '/api/library/upload')).toBe(false);
+  });
+
+  it('shows upload errors from the server', async () => {
+    mockFetch((url, init) => {
+      if (url.startsWith('/api/library/books')) {
+        return jsonResponse({ items: [], total: 0, page: 1, pageSize: 20 });
+      }
+      if (url === '/api/library/upload' && init?.method === 'POST') {
+        return jsonResponse(
+          { error: { code: 'FILE_TOO_LARGE', message: 'File is larger than 25 MB.' } },
+          413,
+        );
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+
+    render(<LibraryClient />);
+    await screen.findByText('Your library is empty.');
+    const file = new File(['small'], 'book.txt', { type: 'text/plain' });
+    fireEvent.change(screen.getByLabelText(/Upload a book \(TXT or EPUB/), {
+      target: { files: [file] },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Upload' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('File is larger than 25 MB.');
+  });
+
+  it('links to the reader and deletes a book', async () => {
+    let deleted = false;
+    mockFetch((url, init) => {
+      if (url.startsWith('/api/library/books?') && (!init?.method || init.method === 'GET')) {
+        return jsonResponse(
+          deleted
+            ? { items: [], total: 0, page: 1, pageSize: 20 }
+            : {
+                items: [
+                  book({
+                    progress: {
+                      chapterId: 'c1',
+                      chapterNumber: 1,
+                      chapterTitle: 'Chapter 1',
+                      scrollFraction: 0.25,
+                      updatedAt: '2026-12-31T10:06:00.000Z',
+                    },
+                  }),
+                ],
+                total: 1,
+                page: 1,
+                pageSize: 20,
+              },
+        );
+      }
+      if (url === '/api/library/books/book-1' && init?.method === 'DELETE') {
+        deleted = true;
+        return new Response(null, { status: 204 });
+      }
+      throw new Error(`Unexpected request: ${url} ${init?.method ?? ''}`);
+    });
+
+    render(<LibraryClient />);
+    await screen.findByText('Pride and Prejudice');
+
+    expect(screen.getByRole('link', { name: 'Continue reading' })).toHaveAttribute(
+      'href',
+      '/library/book-1',
+    );
+    expect(screen.getByText('Last read: Chapter 1')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Pride and Prejudice' }));
+    expect(await screen.findByText('Removed Pride and Prejudice.')).toBeInTheDocument();
+    expect(await screen.findByText('Your library is empty.')).toBeInTheDocument();
+  });
+
   it('shows an error banner and recovers on retry', async () => {
     let firstAttempt = true;
     mockFetch((url) => {

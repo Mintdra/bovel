@@ -125,7 +125,10 @@ items remain.
   ~70 s from Docker (~5.6 MB gz), so set `experimental.proxyTimeout: 180000` (3 min) and
   `CATALOG_TIMEOUT_MS=120000` so the synchronous full catalog refresh through
   `POST /api/gutenberg/catalog/refresh` cannot time out; raise and record in `decision.md` if a
-  full refresh ever approaches that limit (T041 verifies this end-to-end).
+  full refresh ever approaches that limit (T041 verifies this end-to-end). Also set
+  `experimental.proxyClientMaxBodySize: '30mb'`: Next 16 rewrite/dev proxy buffers request
+  bodies at a 10 MB default (verified during M2 near-25 MB upload test), so 25 MB uploads hang
+  or truncate without this.
 - **Rationale**: Matches `decision.md`; avoids Next 16 `proxy.ts` 10 MB body cap (needed for M2
   uploads); Suspense+connection is the documented Next 16 pattern for uncached request-time
   data under Cache Components; `rewrites` have no documented body-size cap.

@@ -28,15 +28,26 @@ export interface SearchResponse {
   pageSize: number;
 }
 
+export interface ReadingProgress {
+  chapterId: string;
+  chapterNumber: number;
+  chapterTitle: string;
+  scrollFraction: number;
+  updatedAt: string;
+}
+
 export interface LibraryBook {
   id: string;
-  gutenbergId: number;
+  gutenbergId: number | null;
   title: string;
   authors: string[];
   language: string;
   format: 'epub' | 'txt';
+  source: 'gutenberg' | 'upload';
   sourceMirror: string;
   importedAt: string;
+  chapterCount?: number;
+  progress?: ReadingProgress | null;
 }
 
 export interface LibraryResponse {
@@ -44,4 +55,19 @@ export interface LibraryResponse {
   total: number;
   page: number;
   pageSize: number;
+}
+
+export interface ChapterSummary {
+  id: string;
+  number: number;
+  title: string;
+}
+
+export interface ChapterContent extends ChapterSummary {
+  content: string;
+}
+
+export interface BookOutline {
+  book: LibraryBook;
+  chapters: ChapterSummary[];
 }

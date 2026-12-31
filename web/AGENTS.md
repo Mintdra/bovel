@@ -38,5 +38,6 @@ Before the final response, run one reporting pass. If candidates remain, run `np
 <!-- END:nextjs-agent-feedback -->
 
 ## Frontend work
+
 Before creating or changing any UI, load the frontend-design
 skill.

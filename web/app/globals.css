@@ -12,6 +12,18 @@
   --alert: #8f2f3f;
 }
 
+[data-reader-theme='dark'] {
+  --paper: #141c1a;
+  --ink: #e9ede6;
+  --ink-soft: #aab6ae;
+  --spine: #7fc4bd;
+  --spine-dark: #b6ded9;
+  --plum: #d1a1bc;
+  --sage: #46564f;
+  --rule: #34413d;
+  --alert: #ff9a9a;
+}
+
 @theme inline {
   --color-paper: var(--paper);
   --color-ink: var(--ink);

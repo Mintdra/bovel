@@ -57,7 +57,7 @@ docker compose exec web npm run typecheck
 docker compose exec web npm test
 ```
 
-## M0–M1 features
+## M0–M2 features
 
 - **M0** — monorepo + Compose stack, Postgres migrations with a seeded default user, `/health`,
   `/ready`, `/me` API endpoints through the `/api` rewrite, landing page ready/not-ready states.
@@ -65,6 +65,11 @@ docker compose exec web npm test
   at a time, old catalog kept on failure, manual Refresh catalog button), local paginated
   title/author search, one-click import (EPUB preferred, TXT fallback) stored as files +
   Postgres metadata with duplicate prevention, and a library page.
+- **M2** — TXT/EPUB uploads (25 MB max, 100 MB max unzipped EPUB, private to the local user),
+  chapter parsing (TXT strips Project Gutenberg markers and ignores TOC entries; EPUB follows the
+  spine and ignores nav/TOC documents), a reader at `/library/<bookId>` with chapter list,
+  previous/next navigation, light/dark theme, font size, debounced saved progress (chapter +
+  scroll fraction), and book deletion. `experimental.proxyClientMaxBodySize: '30mb'` is set in
+  `web/next.config.ts` so 25 MB uploads pass through the Next.js `/api` rewrite.
 
-Out of scope for this spec: reading/chapter parsing and uploads (M2), login (M3), writing editor
-(M4), delete/notes, HTML import, scraping.
+Out of scope: login (M3), writing editor (M4), notes/highlights, HTML import, scraping.
